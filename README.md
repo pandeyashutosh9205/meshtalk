@@ -360,13 +360,3 @@ Planned next steps:
   simulation of larger topologies for throughput, delay and loss.
 - Parallel sending to many peers, and file transfer.
 
-## Team
-
-| Name | Enrolment No. | Role |
-|---|---|---|
-| Ashutosh Pandey | 2401030284 | XXXXXX |
-| XXXXXX | XXXXXX | XXXXXX |
-| XXXXXX | XXXXXX | XXXXXX |
-
-Course: Computer Networks (24B15CS313), B.Tech. CSE/IT, Third Year, 5th Semester,
-Jaypee Institute of Information Technology, Noida.
