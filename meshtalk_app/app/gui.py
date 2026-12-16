@@ -6,18 +6,17 @@ import tkinter as tk
 from meshtalk_app.network import discovery
 from meshtalk_app.network.events import events
 
-POLL_MS = 100   # how often the GUI checks the event queue
+POLL_MS = 100   
 
-TYPING_EVERY = 2.0   # send at most one "typing" hint per conversation this often
-TYPING_TTL = 4.0     # forget a "typing" hint if no newer one arrives in this long
+TYPING_EVERY = 2.0   
+TYPING_TTL = 4.0     
 IGNORED_KEYS = {"Return", "Shift_L", "Shift_R", "Control_L", "Control_R",
-                "Alt_L", "Alt_R", "Caps_Lock", "Tab"}   # these don't count as typing
+                "Alt_L", "Alt_R", "Caps_Lock", "Tab"}  
 
-EVERYONE = "everyone"   # reserved conversation id for the Everyone channel
-GROUP_PREFIX = "g:"     # group conversations are stored as "g:<group id>"
-                        # (peer ids are plain hex, so they can never start with "g:")
+EVERYONE = "everyone"   
+GROUP_PREFIX = "g:"     
+                        
 
-# ---------- design tokens: change the look of the whole app here ----------
 FONT = "Segoe UI"
 FONT_BOLD = "Segoe UI Semibold"
 
@@ -43,15 +42,15 @@ FAIL_FG = "#9A2A1F"
 def new_msg(kind, text, who="", msg_id=None, total=0):
     """One chat entry. Outgoing messages also track who they reached / who confirmed."""
     return {
-        "kind": kind,            # "me", "them", "failed" or "system"
+        "kind": kind,            
         "text": text,
         "stamp": time.strftime("%H:%M"),
         "who": who,
         "msg_id": msg_id,
-        "total": total,          # how many recipients this message was sent to
-        "reached": set(),        # peers whose connection accepted the bytes
-        "acked": set(),          # peers that confirmed with an ACK
-        "failed": [],            # (name, peer_id, reason)
+        "total": total,         
+        "reached": set(),    
+        "acked": set(),       
+        "failed": [],
     }
 
 
@@ -63,17 +62,17 @@ class MeshTalkApp:
         root.minsize(680, 420)
         root.configure(bg=CHAT_BG)
 
-        self.conversations = {}       # conversation id -> list of message dicts
-        self.outgoing = {}            # msg_id -> (conversation id, message dict) while sending
-        self.unread = {}              # conversation id -> number of unread messages
-        self.names = {}               # peer_id -> last known name
-        self.groups = {}              # group_id -> {"name", "members", "owner"} (cached)
-        self.online_ids = set()       # peer ids currently in the peer table
-        self.current_peer = EVERYONE  # open conversation id
-        self.row_ids = [EVERYONE]     # row i in the listbox <-> conversation id row_ids[i]
+        self.conversations = {}       
+        self.outgoing = {}           
+        self.unread = {}             
+        self.names = {}              
+        self.groups = {}             
+        self.online_ids = set()      
+        self.current_peer = EVERYONE 
+        self.row_ids = [EVERYONE]    
 
-        self.typing = {}              # conversation id -> {sender_id: (name, expires_at)}
-        self.last_typing_sent = {}    # conversation id -> when we last announced typing
+        self.typing = {}             
+        self.last_typing_sent = {}    
         self.sound_on = True
         self.last_sound = 0.0
 
@@ -95,7 +94,7 @@ class MeshTalkApp:
         self.render_chat()
         self.poll_events()
 
-    # ---------- layout ----------
+  
 
     def build_top_bar(self):
         bar = tk.Frame(self.root, bg=SIDEBAR_BG)
@@ -120,7 +119,6 @@ class MeshTalkApp:
                                     bg=SIDEBAR_BG, fg=SIDEBAR_MUTED, font=(FONT, 9))
         self.peers_label.pack(fill="x", padx=16, pady=(10, 6))
 
-        # the button is packed before the list so it keeps its space at the bottom
         new_btn = tk.Button(
             side, text="New group", font=(FONT_BOLD, 10), bg=SIDEBAR_SELECT,
             fg="white", activebackground=ACCENT, activeforeground="white",
@@ -151,7 +149,6 @@ class MeshTalkApp:
         self.chat_sub.pack(fill="x", padx=16, pady=(0, 10))
         tk.Frame(pane, bg=BORDER, height=1).pack(side="top", fill="x")
 
-        # the send row is packed before the chat area so it keeps its space
         send_row = tk.Frame(pane, bg=CHAT_BG)
         send_row.pack(side="bottom", fill="x", padx=12, pady=10)
         self.entry = tk.Entry(
@@ -169,8 +166,7 @@ class MeshTalkApp:
         send_btn.bind("<Enter>", lambda event: send_btn.config(bg=ACCENT_DARK))
         send_btn.bind("<Leave>", lambda event: send_btn.config(bg=ACCENT))
 
-        # packed right after the send row, so it sits just above it; always one line
-        # tall (even when empty), so the layout never jumps when it fills in
+
         self.typing_label = tk.Label(pane, text="", anchor="w", bg=CHAT_BG, fg=MUTED,
                                      font=(FONT, 9, "italic"))
         self.typing_label.pack(side="bottom", fill="x", padx=16)
@@ -204,7 +200,7 @@ class MeshTalkApp:
                                 font=bubble, spacing1=10, **right)
         self.chat.tag_configure("failed_time", foreground=FAIL_FG, font=small,
                                 spacing1=2, **right)
-        # delivery status text that follows the time under your own bubbles
+       
         self.chat.tag_configure("tick_sent", foreground=MUTED, font=small)
         self.chat.tag_configure("tick_done", foreground=ACCENT, font=(FONT_BOLD, 8))
         self.chat.tag_configure("system", foreground=MUTED, font=(FONT, 9),
@@ -212,7 +208,7 @@ class MeshTalkApp:
         self.chat.tag_configure("empty", foreground=MUTED, font=(FONT, 11),
                                 justify="center", spacing1=80)
 
-    # ---------- sidebar list ----------
+ 
 
     def refresh_peers(self):
         snap = discovery.get_peers_snapshot()
@@ -242,7 +238,7 @@ class MeshTalkApp:
                 self.peer_list.selection_set(i)
 
         if not snap:
-            # placeholder row: not a real conversation, so it must not look selectable
+          
             row = len(self.row_ids)
             self.peer_list.insert(tk.END, "  Looking for peers...")
             self.peer_list.itemconfig(row, fg=SIDEBAR_MUTED,
@@ -254,7 +250,7 @@ class MeshTalkApp:
     def on_select(self, event):
         sel = self.peer_list.curselection()
         if not sel or sel[0] >= len(self.row_ids):
-            return   # nothing selected, or the placeholder row
+            return   
         self.current_peer = self.row_ids[sel[0]]
         self.unread[self.current_peer] = 0
         self.status.config(text="")

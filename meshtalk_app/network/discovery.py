@@ -8,23 +8,23 @@ import struct
 from meshtalk_app.network.events import emit, events
 
 BROADCAST_PORT = 50000
-ANNOUNCE_INTERVAL = 3   # seconds between announcements
-PEER_TIMEOUT = 10       # drop a peer if not heard from for this long
-MAX_FRAME = 1_000_000   # reject any single message larger than ~1 MB
+ANNOUNCE_INTERVAL = 3  
+PEER_TIMEOUT = 10     
+MAX_FRAME = 1_000_000 
 
 PEER_ID = uuid.uuid4().hex[:8]
 PEER_NAME = socket.gethostname()
 
-peers = {}              # peer_id -> {"name", "ip", "tcp_port", "last_seen"}
+peers = {}              
 peers_lock = threading.Lock()
-groups = {}             # group_id -> {"name", "members", "owner"}
+groups = {}          
 groups_lock = threading.Lock()
-TCP_PORT = None         # set at startup once the OS gives us a free port
+TCP_PORT = None         
 
 
 def create_tcp_server():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    server.bind(('', 0))   # port 0 = "OS, pick any free port for me"
+    server.bind(('', 0))   
     server.listen()
     return server
 
@@ -114,8 +114,8 @@ def recv_exact(conn, n):
         buf += chunk
     return buf
 
-ACK_TIMEOUT = 2    # seconds to wait for the receiver's acknowledgement
-MAX_ACK = 1024     # an acknowledgement is tiny; refuse anything bigger
+ACK_TIMEOUT = 2   
+MAX_ACK = 1024    
 
 
 def handle_group_create(msg):
@@ -129,15 +129,14 @@ def handle_group_create(msg):
         emit("log", text="ignored malformed group invite")
         return False
 
-    name = str(name)[:40]                       # cap sizes so a peer can't flood us
+    name = str(name)[:40]                      
     members = [str(m) for m in members][:50]
 
     if PEER_ID not in members or msg.get("from") not in members:
-        return False                            # not for us, or the creator isn't a member
-
+        return False                           
     with groups_lock:
         if gid in groups:
-            return True                         # already have it; a repeat invite changes nothing
+            return True                        
         groups[gid] = {"name": name, "members": members, "owner": msg.get("from")}
     emit("group_created", group_id=gid, name=name, members=members, failed=[])
     return True
@@ -173,7 +172,7 @@ def handle_typing(msg):
         with groups_lock:
             group = groups.get(group_id)
         if group is None or sender not in group["members"]:
-            return                      # same membership rule as group messages
+            return                     
     emit("typing", sender_id=str(sender)[:16], sender_name=str(msg.get("from_name"))[:40],
          scope=scope, group_id=group_id)
 
@@ -182,7 +181,7 @@ def send_ack(conn, msg_id):
     try:
         conn.sendall(struct.pack("!I", len(body)) + body)
     except OSError:
-        pass    # the sender already gave up and closed the connection
+        pass   
 
 
 def handle_client(conn, addr):
@@ -274,7 +273,7 @@ def _deliver(info, envelope, on_sent=None):
         with socket.create_connection((info["ip"], info["tcp_port"]), timeout=3) as s:
             s.sendall(frame)
             if on_sent:
-                on_sent()                       # lets the GUI show the first tick now
+                on_sent()                      
             return None, _wait_for_ack(s, envelope["msg_id"])
     except OSError as e:
         return str(e), False
@@ -327,7 +326,7 @@ def _notify(info, envelope):
         with socket.create_connection((info["ip"], info["tcp_port"]), timeout=1) as s:
             s.sendall(frame)
     except OSError:
-        pass        # a missed typing hint is not worth reporting
+        pass      
 
 
 def send_typing(peer_ids, scope, group_id=None):
